@@ -210,3 +210,253 @@ Removes unused ones.
 Updates go.sum.
 
 It's good practice to run it after changing dependencies.
+
+Our backend's job is to:
+
+Listen for incoming requests.
+Decide which code should run.
+Return a response.
+
+Why Are We Using Gin?
+Gin provides:
+
+Cleaner routing
+Middleware
+JSON helpers
+Better error handling
+Faster development
+
+
+Instead of putting all server code in main.go, let's separate responsibilities.
+
+Create:
+
+backend/
+├── internal/
+│   └── server/
+│       └── server.go
+
+Notice we added a new package:
+
+internal/server
+
+Why?
+
+main.go should only start the application.
+
+It shouldn't contain routing, configuration, logging, middleware, or business logic.
+A good main.go is usually under 30 lines.
+
+
+What Does gin.Default() Do?
+
+It creates a router and automatically adds two useful middlewares:
+
+Logger
+
+Every request is logged.
+
+Example:
+
+GET /health 200 1.2ms
+Recovery
+
+If your code panics (crashes), Gin catches it and returns a 500 Internal Server Error instead of terminating the server.
+
+Why gin.H?
+gin.H
+
+is just shorthand for:
+
+map[string]interface{}
+
+So these are equivalent:
+
+gin.H{
+    "status": "success",
+}
+
+and
+
+map[string]interface{}{
+    "status": "success",
+}
+
+Why does the router call the handler instead of containing the response logic itself?
+What information is stored inside *gin.Context?
+Why do we register routes in a separate package?
+Why is gin.H convenient compared to map[string]interface{}?
+Why is http.StatusOK preferable to writing 200 directly?
+
+POST /ping
+       │
+       ▼
+ Handler
+       │
+       ▼
+ Ping Service
+       │
+       ▼
+ ICMP Package
+       │
+       ▼
+ Statistics
+       │
+       ▼
+ Response
+
+ Go Rule
+
+Uppercase = Exported (Public)
+
+Lowercase = Private
+
+For example, Flutter will send:
+
+POST /api/v1/ping
+Content-Type: application/json
+
+Body:
+
+{
+  "host": "google.com",
+  "count": 5,
+  "interval": 1000
+}
+
+Our backend needs to:
+
+Receive the request.
+Read the JSON body.
+Convert it into a Go struct.
+Validate it.
+Return a response.
+
+A Go Concept: Zero Values
+
+Earlier you saw:
+
+var request models.PingRequest
+
+Without assigning anything, Go automatically initializes it.
+
+Host     ""
+Count    0
+Interval 0
+
+These are called zero values.
+
+Every Go type has one:
+
+Type	Zero Value
+string	""
+int	0
+bool	false
+pointer	nil
+slice	nil
+map	nil
+
+Unlike Java, Go always initializes variables to their zero values.
+
+Can you answer these in your own words?
+
+Why don't we need an implements keyword in Go?
+What is an interface actually describing?
+Why are we creating an Engine interface instead of calling LibraryEngine directly from the service?
+Why does Ping() return (Result, error) instead of just Result?
+
+goroutines communicated with each other using channel, think of it like a pipe
+Channels
+
+Think of a channel like a pipe.
+
+Goroutine A
+
+↓
+
+Channel
+
+↓
+
+Goroutine B
+
+One goroutine writes.
+
+Another reads.
+
+Handler
+
+↓
+
+Service
+
+↓
+
+Engine
+
+↓
+
+Goroutine
+
+↓
+
+Channel
+
+↓
+
+WebSocket
+
+New Concepts
+sync.WaitGroup
+
+This is a synchronization primitive from Go's standard library.
+
+It helps one goroutine wait for others.
+
+Why Am I Teaching WaitGroup Before Channels?
+
+Because channels solve communication.
+
+WaitGroups solve waiting.
+
+They are different problems.
+
+Many beginners confuse them.
+
+For example:
+
+When learning channels, we'll create a real PingStream() in internal/ping.
+When learning tickers, we'll use them to send periodic ping requests.
+When learning context cancellation, we'll use it to stop an ongoing ping session from Flutter.
+When learning WebSockets, we'll stream those channel results directly to the Flutter app.
+                Flutter
+                   ▲
+                   │
+            Live Ping Result
+                   │
+             WebSocket
+                   ▲
+                   │
+            Ping Channel
+                   ▲
+                   │
+             Goroutine
+                   ▲
+                   │
+             Ping Engine
+                   ▲
+                   │
+             Ping Service
+
+             You Just Learned One of Go's Hardest Concepts
+
+Most beginners struggle with:
+
+goroutines
+channels
+deadlocks
+channel closing
+
+You answered correctly on your first try.
+
+That's a very good sign.
