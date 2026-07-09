@@ -16,8 +16,8 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-// Temporary.
-// Later we'll inject this from main.go.
+// Temporary service instance.
+// Later we'll move this to dependency injection.
 var pingService = services.NewPingService(
 	ping.NewLibraryEngine(),
 )
@@ -33,9 +33,12 @@ func HandleConnection(
 	}
 	defer conn.Close()
 
-	conn.WriteJSON(map[string]any{
-		"type": MessageTypeConnected,
-	})
+	// Notify client that connection succeeded
+	if err := conn.WriteJSON(Message{
+		Type: MessageTypeConnected,
+	}); err != nil {
+		return
+	}
 
 	var cancel context.CancelFunc
 
@@ -50,9 +53,9 @@ func HandleConnection(
 
 		if err := json.Unmarshal(data, &msg); err != nil {
 
-			conn.WriteJSON(map[string]any{
-				"type":    MessageTypeError,
-				"message": "Invalid JSON",
+			conn.WriteJSON(Message{
+				Type:    MessageTypeError,
+				Message: "Invalid JSON",
 			})
 
 			continue
@@ -62,13 +65,14 @@ func HandleConnection(
 
 		case MessageTypePing:
 
-			conn.WriteJSON(map[string]any{
-				"type":    MessageTypePong,
-				"message": "Server Alive",
+			conn.WriteJSON(Message{
+				Type:    MessageTypePong,
+				Message: "Server Alive",
 			})
 
 		case MessageTypeStartPing:
 
+			// Stop previous monitoring session
 			if cancel != nil {
 				cancel()
 			}
@@ -77,9 +81,9 @@ func HandleConnection(
 
 			if err := json.Unmarshal(msg.Payload, &payload); err != nil {
 
-				conn.WriteJSON(map[string]any{
-					"type":    MessageTypeError,
-					"message": "Invalid payload",
+				conn.WriteJSON(Message{
+					Type:    MessageTypeError,
+					Message: "Invalid payload",
 				})
 
 				continue
@@ -93,11 +97,12 @@ func HandleConnection(
 				payload.ToPingRequest(),
 			)
 
+			// Stream ping results back to the client
 			go func() {
 
 				for result := range results {
 
-					conn.WriteJSON(map[string]any{
+					err := conn.WriteJSON(map[string]any{
 						"type": MessageTypePingResult,
 						"payload": PingResultPayload{
 							Host:      result.Host,
@@ -106,6 +111,9 @@ func HandleConnection(
 						},
 					})
 
+					if err != nil {
+						return
+					}
 				}
 
 			}()
@@ -114,13 +122,14 @@ func HandleConnection(
 
 			if cancel != nil {
 				cancel()
+				cancel = nil
 			}
 
 		default:
 
-			conn.WriteJSON(map[string]any{
-				"type":    MessageTypeError,
-				"message": "Unknown message type",
+			conn.WriteJSON(Message{
+				Type:    MessageTypeError,
+				Message: "Unknown message type",
 			})
 		}
 	}
