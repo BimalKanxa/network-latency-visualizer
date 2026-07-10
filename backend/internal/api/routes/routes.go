@@ -12,5 +12,13 @@ func Register(router *gin.Engine) {
 	router.GET("/ws", func(c *gin.Context) {
 	ws.HandleConnection(c.Writer, c.Request)
 	})
+
+	router.GET("/", func(c *gin.Context) {
+	c.JSON(200, gin.H{
+		"status": "ok",
+		"service": "PingWatch Backend",
+		"version": "1.0.0",
+	})
+})
 	
 }

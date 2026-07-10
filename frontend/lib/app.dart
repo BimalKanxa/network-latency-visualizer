@@ -9,7 +9,7 @@ class NetworkLatencyVisualizerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Network Latency Visualizer',
+      title: 'PingWatch',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: const MonitorPage(),
